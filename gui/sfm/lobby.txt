@@ -66,11 +66,6 @@ PreBattleOriginal [Context]
 {
 	context 'PreBattle'
 
-	on sys.enter Gameface
-	{
-		context 'Gameface'
-	}
-
 	on sys.enter send action.authenticateWebBrowser
 
 	on cnxt.winStoreEnabled WinStoreShop
@@ -194,6 +189,12 @@ PreBattleOriginal [Context]
 		on cnxt.dockReady IOMarkersPanelWindow
 		{
 			window 'InteractiveObjectMarkersPanel'
+		}
+
+		on input.enterFreeCameraDev FreeCameraDock [FreeCamera]
+
+		on sys.enter DockDebugInput {
+			inputHandler 'DockDebugInput'
 		}
 
 		on [cnxt.dockReady debug.showDockWindow] DockWindow
@@ -441,8 +442,6 @@ PreBattleOriginal [Context]
 
 		on action.showModalWindowControlBlocker ModalWindowControlBlocker [ModalWindowControlBlocker]
 
-		on input.enterFreeCameraDev FreeCameraDock [FreeCamera]
-
 		on nav.enterCampaigns ChooseCampaignsWindow [ChooseCampaignsWindow]
 
 		on nav.enterStrategicActions StrategicActions
@@ -553,12 +552,21 @@ PreBattleOriginal [Context]
 			leave on nav.exitVisualCustomizationNode
 		}
 
+		on nav.enterWarehouse Warehouse [Modal]
+		{
+			on cnxt.gamefaceInputOn GamefaceInputOn [GamefaceInputOn]
+
+			on [gui.btn_cancel key.ESCAPE.down] send router.navigateTo '{"route": "PORT"}'
+			consume [gui.btn_cancel key.ESCAPE.down]
+
+			leave on nav.exitWarehouse
+		}
+
 		##################### MODAL WINDOWS #######################
 
-		on nav.enterGrandStrategyPass ModalWindowGrandStrategyPass [ModalWindowGrandStrategyPass]
+		on action.enterGrandStrategyPass ModalWindowGrandStrategyPass [ModalWindowGrandStrategyPass]
 		{
-			priority 42
-			leave on nav.exitGrandStrategyPass
+			priority 99
 		}
 
 		on [wait.showPromoScreenCommon] ModalWindowPromoscreenCommon [ModalWindowPromoscreenCommon]
@@ -740,7 +748,9 @@ PreBattleOriginal [Context]
 			#leave on [gui.btn_cancel key.ESCAPE.down action.researchModule]
 		}
 
-		on request.openPurchaseAndInstallModuleWindow ModalWindowPurchaseAndInstallModule [ModalWindowPurchaseAndInstallModule]
+		on request.openPurchaseAndInstallModuleWindow ModalWindowPurchaseAndInstallModule [ModalWindowPurchaseAndInstallModule]{
+			leave on [gui.btn_cancel key.ESCAPE.down action.itemPurchase]
+		}
 
 		on [action.creditsGoldWindow gui.buttonExchangeGold] ModalWindowConvertGold [ModalWindowConvertGold]
 		{
@@ -937,7 +947,7 @@ PreBattleOriginal [Context]
 			leave on [gui.btn_cancel key.ESCAPE.down request.startBattleWithoutCommander]
 		}
 		
-		#testmod
+		# Mod
 		on request.tournamentReadyTraining ModalWindowTournamentReadyTraining [Modal]
 		{
 			window 'ModalWindowStartBattleWithoutSkills'
@@ -945,9 +955,9 @@ PreBattleOriginal [Context]
 			on [gui.btn_cancel key.ESCAPE.down] send sfm.startBattleAlertWindowClosed
 			leave on [gui.btn_cancel key.ESCAPE.down action.setIsReadyInTrainingRoom]
 		}
-		#testmod
+		#
 
-		#testmod
+		# Mod
 		on request.tournamentReadyDivision ModalWindowTournamentReadyDivision [Modal]
 		{
 			window 'ModalWindowStartBattleWithoutSkills'
@@ -955,7 +965,7 @@ PreBattleOriginal [Context]
 			on [gui.btn_cancel key.ESCAPE.down] send sfm.startBattleAlertWindowClosed
 			leave on [gui.btn_cancel key.ESCAPE.down action.setIsReadyInDivision]
 		}
-		#testmod
+		#
 
 		on cnxt.startBattleWithoutSkillsAlert ModalWindowStartBattleWithoutSkills [Modal]
 		{
@@ -978,6 +988,8 @@ PreBattleOriginal [Context]
 
 		on request.openModernEraPuchaseShipUpgradeWindow ModalWindowModernEraPurchaseShipUpgrade [ModalWindowModernEraPurchaseShipUpgrade]
 
+		on request.openPurchaseTalentWindow ModalWindowPurchaseTalent [ModalWindowPurchaseTalent]
+
 		on request.openMiniDockyardOnboardingWindow ModalWindowMiniDockyardOnboarding [ModalWindowMiniDockyardOnboarding]
 
 		on request.openMiniDockyardGetAccessWindow ModalWindowMiniDockyardGetAccess [ModalWindowMiniDockyardGetAccess]
@@ -991,6 +1003,8 @@ PreBattleOriginal [Context]
 		on request.showRules ModalWindowRules [ModalWindowRules]
 
 		on request.show2DHub ModalWindow2DHub [ModalWindow2DHub]
+
+		on request.showModuleAndModernizationWindow ModalWindowModuleAndModernizationInfo [ModalWindowModuleAndModernizationInfo]
 
 		on [request.openRewardsModal] ModalWindowRewardContainer [ModalWindowRewardContainer]
 
@@ -1006,40 +1020,58 @@ PreBattleOriginal [Context]
 			on gui.btn_ok resend action.*
 		}
 
-		on cnxt.lockBattleTypeChange FreezeNavigationEventHub
+		on cnxt.lockBattleTypeChange FreezeNavigationPortLoading
 		{
 			# TODO: WWSD-245172 - re-fix the blocker of naval base or totally remove the blocker
 			consume [action.setBattleType action.setPortPreset]
 			leave on [cnxt.unlockBattleTypeChange cnxt.enterBalancer]
 		}
 
-		on action.enterEventHub EventHub
+		#on action.enterEventHub EventHub
+		#{
+		#	on [request.showEHLoader] EventHubEnter
+		#	{
+		#		window 'WaitingWindow'
+		#		on sys.enter send sfm.showSpaceScreenshot
+		#		leave on cnxt.finishVehicleLoading
+		#	}
+
+		#	on request.showWindowEventHubOnboarding ModalWindowEventHubOnboarding [ModalWindowEventHubOnboarding]
+
+		#	on [request.showWindowEventHubOnboardingAnimation] ModalWindowEventHubOnboardingAnimation
+		#	{
+		#		window 'ModalWindowEventHubOnboardingAnimation'
+		#		leave on request.animationEnded
+		#	}
+
+		#	on [request.showEHUnloader] EventHubLeave
+		#	{
+		#		window 'WaitingWindow'
+		#		on sys.enter send sfm.showSpaceScreenshot
+		#		on cnxt.finishVehicleLoading send sfm.readyToLeaveEventHub
+		#	}
+
+		#	leave on [action.exitEventHub sfm.readyToLeaveEventHub]
+		#}
+
+		on action.enterEventLobby EventLobby
 		{
-			on [request.showEHLoader] EventHubEnter
+			on [request.showEventLobbyLoader] EventLobbyEnter
 			{
 				window 'WaitingWindow'
 				on sys.enter send sfm.showSpaceScreenshot
 				leave on cnxt.finishVehicleLoading
 			}
 
-			on request.showWindowEventHubOnboarding ModalWindowEventHubOnboarding [ModalWindowEventHubOnboarding]
-
-			on [request.showWindowEventHubOnboardingAnimation] ModalWindowEventHubOnboardingAnimation
-			{
-				window 'ModalWindowEventHubOnboardingAnimation'
-				leave on request.animationEnded
-			}
-
-			on [request.showEHUnloader] EventHubLeave
+			on [request.showEventLobbyUnloader] EventLobbyLeave
 			{
 				window 'WaitingWindow'
 				on sys.enter send sfm.showSpaceScreenshot
-				on cnxt.finishVehicleLoading send sfm.readyToLeaveEventHub
+				on cnxt.finishVehicleLoading send sfm.readyToLeaveEventLobby
 			}
 
-			leave on [action.exitEventHub sfm.readyToLeaveEventHub]
+			leave on [action.exitEventLobby sfm.readyToLeaveEventLobby]
 		}
-
 
 		##################### MODAL WINDOWS #######################
 
@@ -1126,6 +1158,13 @@ PreBattleOriginal [Context]
 		leave on [cnxt.enterArena cnxt.enterBalancer]
 	}
 
+	on [sys.enter cnxt.leaveBalancer sfm.goToDock ] LobbyAFK
+	{
+		context 'LobbyAFK'
+
+		leave on [cnxt.enterArena cnxt.enterBalancer]
+	}
+
 	on cnxt.showWaitingScreen WaitingScreen [WaitingScreen]
 
 	on cnxt.showTransactionLockScreen TransactionGUILock [TransactionGUILock]
@@ -1142,9 +1181,13 @@ PreBattleOriginal [Context]
 
 	on cnxt.firstBattle PurePort
 	{
+		# the same window as every other battle load (LoadingOnlineBattle:37-42): the
+		# first battle shows the unbound2 BattleLoading shell, and the window entry
+		# carries the minimap swf and the cursor lock the shell needs
 		on cnxt.bgLoaded LoadingFirstBattle [Scene]
 		{
-			window 'LoadingFirstBattle'
+			window 'LoadingBattle'
+			on sys.enter send action.finiLoadingScreen
 			leave on cnxt.showBattle
 		}
 
@@ -1255,6 +1298,7 @@ RandomBattle [Modal]
 	on cnxt.prepareForBattle StopDrawDock
 	{
 		consume queue.render
+		leave on cnxt.cancelPrepareForBattle
 	}
 	on sys.enter RandomBattleWindow
 	{
@@ -1279,7 +1323,7 @@ RandomBattle [Modal]
 
 	on [action.exit cnxt.prepareForBattle] Wait [WaitModal]
 	{
-		leave on cnxt.leaveBattleSession
+		leave on [cnxt.leaveBattleSession cnxt.cancelPrepareForBattle]
 		data '{ "waitingText": "IDS_BUSY_LOADING", "noBackground": true}'
 	}
 }
