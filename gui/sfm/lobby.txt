@@ -118,7 +118,7 @@ PreBattleOriginal [Context]
 
 	on cnxt.becomePlayerAccount PlayerAccount
 	{
-		context 'NewYear25'
+		context 'NewYear'
 
 		leave on cnxt.becomeNonPlayerAccount
 	}
@@ -539,9 +539,20 @@ PreBattleOriginal [Context]
 			priority 99
 		}
 
+		on nav.enterShipTokenNY ModalWindowNYShipToken [ModalWindowNYShipToken]
+		{
+			priority 42
+		}
+
 		on sys.enter ChatNotificationsPanelWindow
 		{
 			window 'ChatNotificationsPanel'
+		}
+
+		on cnxt.startCinematicView CinematicViewFade
+		{
+			window 'CinematicViewFade'
+			leave on [cnxt.stopCinematicView cnxt.enterBalancer cnxt.playerBecameAvatar]
 		}
 
 		on nav.enterVisualCustomizationNode DecalPoint
